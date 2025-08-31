@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกการเทรด</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        th, td {
+            white-space: nowrap;
+        }
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .input-item {
+            flex-grow: 1;
+            min-width: 150px;
+        }
+        input, select {
+            color: #fcd34d; /* Yellow text color */
+            background-color: #374151; /* Darker background */
+        }
+        input::placeholder {
+            color: #a1a1aa; /* Lighter placeholder text */
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="container mx-auto bg-gray-800 p-6 rounded-lg shadow-xl">
+        <h1 class="text-3xl font-bold text-center mb-6 text-yellow-400">เก็บสถิติ Trade Set Up</h1>
+        
+        <!-- Input Form -->
+        <div class="mb-8 p-4 bg-gray-900 rounded-lg shadow-inner">
+            <h2 class="text-2xl font-semibold mb-4 text-white">บันทึกออเดอร์ใหม่</h2>
+            <div class="input-group mb-4">
+                <div class="input-item">
+                    <label for="date" class="block text-sm font-medium mb-1 text-gray-400">วันที่</label>
+                    <input type="date" id="date" class="w-full rounded-md p-2">
+                </div>
+                <div class="input-item">
+                    <label for="type" class="block text-sm font-medium mb-1 text-gray-400">Type</label>
+                    <select id="type" class="w-full rounded-md p-2">
+                        <option value="BUY">BUY</option>
+                        <option value="SELL">SELL</option>
+                    </select>
+                </div>
+                <div class="input-item">
+                    <label for="point" class="block text-sm font-medium mb-1 text-gray-400">Point</label>
+                    <input type="number" id="point" placeholder="เช่น 1200" class="w-full rounded-md p-2">
+                </div>
+                <div class="input-item">
+                    <label for="lotSize" class="block text-sm font-medium mb-1 text-gray-400">Lot Size</label>
+                    <input type="number" id="lotSize" placeholder="เช่น 0.01" step="0.01" class="w-full rounded-md p-2">
+                </div>
+                <div class="input-item">
+                    <label for="winLoss" class="block text-sm font-medium mb-1 text-gray-400">ผลการเทรด</label>
+                    <select id="winLoss" class="w-full rounded-md p-2">
+                        <option value="Win">Win</option>
+                        <option value="Loss">Loss</option>
+                    </select>
+                </div>
+            </div>
+            <div class="text-center">
+                <button onclick="addTrade()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-lg shadow-md transition-colors duration-200">
+                    บันทึกออเดอร์
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Section -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="bg-gray-700 p-4 rounded-lg shadow-md">
+                <p class="text-sm font-medium text-gray-400">Point รวม</p>
+                <p id="totalPoints" class="text-3xl font-bold text-indigo-400 mt-1">0</p>
+            </div>
+            <div class="bg-gray-700 p-4 rounded-lg shadow-md">
+                <p class="text-sm font-medium text-gray-400">กำไรรวม ($)</p>
+                <p id="totalProfit" class="text-3xl font-bold text-lime-400 mt-1">0</p>
+            </div>
+            <div class="bg-gray-700 p-4 rounded-lg shadow-md">
+                <p class="text-sm font-medium text-gray-400">Win Rate</p>
+                <p id="winRate" class="text-3xl font-bold text-cyan-400 mt-1">0.00%</p>
+            </div>
+            <div class="bg-gray-700 p-4 rounded-lg shadow-md">
+                <p class="text-sm font-medium text-gray-400">จำนวนออเดอร์</p>
+                <p id="tradeCount" class="text-3xl font-bold text-purple-400 mt-1">0</p>
+            </div>
+        </div>
+
+        <!-- Trade List and Filters -->
+        <div class="p-4 bg-gray-900 rounded-lg shadow-inner">
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
+                <h2 class="text-2xl font-semibold text-white mb-2 sm:mb-0">รายการออเดอร์</h2>
+                <div class="flex gap-2">
+                    <select id="filter" onchange="filterTrades()" class="rounded-md p-2 text-gray-900">
+                        <option value="all">ทั้งหมด</option>
+                        <option value="today">วันนี้</option>
+                        <option value="this_week">สัปดาห์นี้</option>
+                        <option value="this_month">เดือนนี้</option>
+                    </select>
+                    <button onclick="downloadCSV()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors duration-200">
+                        ดาวน์โหลด CSV
+                    </button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="w-full text-sm text-left rtl:text-right text-gray-400">
+                    <thead class="text-xs text-gray-300 uppercase bg-gray-700">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 rounded-l-lg">Order</th>
+                            <th scope="col" class="px-6 py-3">วันที่</th>
+                            <th scope="col" class="px-6 py-3">Symbol</th>
+                            <th scope="col" class="px-6 py-3">Type</th>
+                            <th scope="col" class="px-6 py-3">Point</th>
+                            <th scope="col" class="px-6 py-3">Lot Size</th>
+                            <th scope="col" class="px-6 py-3">Profit($)</th>
+                            <th scope="col" class="px-6 py-3">Win/Loss</th>
+                            <th scope="col" class="px-6 py-3 rounded-r-lg">ลบ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradeTableBody">
+                        <!-- Trade rows will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let trades = [];
+
+        window.onload = function() {
+            loadTrades();
+        };
+
+        function getToday() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return today;
+        }
+
+        function getStartOfWeek() {
+            const today = new Date();
+            const day = today.getDay(); // 0 for Sunday, 1 for Monday, etc.
+            const diff = today.getDate() - day + (day === 0 ? -6 : 1); // Adjust for Sunday
+            const startOfWeek = new Date(today.setDate(diff));
+            startOfWeek.setHours(0, 0, 0, 0);
+            return startOfWeek;
+        }
+
+        function getStartOfMonth() {
+            const today = new Date();
+            const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            startOfMonth.setHours(0, 0, 0, 0);
+            return startOfMonth;
+        }
+
+        function loadTrades() {
+            const storedTrades = localStorage.getItem('trades');
+            if (storedTrades) {
+                trades = JSON.parse(storedTrades);
+                renderTrades();
+            }
+        }
+
+        function saveTrades() {
+            localStorage.setItem('trades', JSON.stringify(trades));
+        }
+
+        function addTrade() {
+            const dateInput = document.getElementById('date');
+            const typeInput = document.getElementById('type');
+            const pointInput = document.getElementById('point');
+            const lotSizeInput = document.getElementById('lotSize');
+            const winLossInput = document.getElementById('winLoss');
+
+            if (!pointInput.value || !dateInput.value || !lotSizeInput.value) {
+                alert('กรุณากรอกข้อมูล Point, Lot Size และวันที่');
+                return;
+            }
+
+            const point = parseFloat(pointInput.value);
+            const lotSize = parseFloat(lotSizeInput.value);
+            let profit = point * lotSize;
+
+            // Make profit negative if it's a loss
+            if (winLossInput.value === 'Loss') {
+                profit = -profit;
+            }
+
+            const newTrade = {
+                id: Date.now(),
+                date: dateInput.value,
+                symbol: 'XAUUSD', // Hardcoded
+                type: typeInput.value,
+                point: point,
+                lotSize: lotSize,
+                profit: profit,
+                winLoss: winLossInput.value,
+            };
+
+            trades.push(newTrade);
+            saveTrades();
+            renderTrades();
+
+            // Clear inputs
+            pointInput.value = '';
+            lotSizeInput.value = '';
+        }
+
+        function deleteTrade(id) {
+            trades = trades.filter(trade => trade.id !== id);
+            saveTrades();
+            renderTrades();
+        }
+
+        function renderTrades() {
+            const filter = document.getElementById('filter').value;
+            let filteredTrades = trades;
+            const today = getToday();
+            const startOfWeek = getStartOfWeek();
+            const startOfMonth = getStartOfMonth();
+
+            if (filter === 'today') {
+                filteredTrades = trades.filter(trade => {
+                    const tradeDate = new Date(trade.date + 'T00:00:00');
+                    return tradeDate.getTime() === today.getTime();
+                });
+            } else if (filter === 'this_week') {
+                filteredTrades = trades.filter(trade => {
+                    const tradeDate = new Date(trade.date + 'T00:00:00');
+                    return tradeDate >= startOfWeek;
+                });
+            } else if (filter === 'this_month') {
+                filteredTrades = trades.filter(trade => {
+                    const tradeDate = new Date(trade.date + 'T00:00:00');
+                    return tradeDate >= startOfMonth;
+                });
+            }
+
+            const tableBody = document.getElementById('tradeTableBody');
+            tableBody.innerHTML = '';
+            let totalPoints = 0;
+            let totalProfit = 0;
+            let winCount = 0;
+
+            filteredTrades.forEach((trade, index) => {
+                totalPoints += trade.point;
+                totalProfit += trade.profit;
+                if (trade.winLoss === 'Win') {
+                    winCount++;
+                }
+
+                const row = document.createElement('tr');
+                row.className = 'bg-gray-800 border-b border-gray-700 hover:bg-gray-600';
+                row.innerHTML = `
+                    <td class="px-6 py-4">${index + 1}</td>
+                    <td class="px-6 py-4">${trade.date}</td>
+                    <td class="px-6 py-4">${trade.symbol}</td>
+                    <td class="px-6 py-4">${trade.type}</td>
+                    <td class="px-6 py-4">${trade.point}</td>
+                    <td class="px-6 py-4">${trade.lotSize}</td>
+                    <td class="px-6 py-4">${trade.profit.toFixed(2)}</td>
+                    <td class="px-6 py-4">
+                        <span class="font-bold ${trade.winLoss === 'Win' ? 'text-green-400' : 'text-red-400'}">
+                            ${trade.winLoss}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <button onclick="deleteTrade(${trade.id})" class="text-red-500 hover:text-red-700">
+                            ลบ
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            const winRate = filteredTrades.length > 0 ? (winCount / filteredTrades.length) * 100 : 0;
+            document.getElementById('totalPoints').textContent = totalPoints.toLocaleString();
+            document.getElementById('totalProfit').textContent = totalProfit.toFixed(2);
+            document.getElementById('winRate').textContent = `${winRate.toFixed(2)}%`;
+            document.getElementById('tradeCount').textContent = filteredTrades.length;
+            
+            // Update the color of total profit based on its value
+            const totalProfitElement = document.getElementById('totalProfit');
+            if (totalProfit < 0) {
+                totalProfitElement.classList.remove('text-lime-400');
+                totalProfitElement.classList.add('text-red-400');
+            } else {
+                totalProfitElement.classList.remove('text-red-400');
+                totalProfitElement.classList.add('text-lime-400');
+            }
+        }
+
+        function filterTrades() {
+            renderTrades();
+        }
+
+        function downloadCSV() {
+            if (trades.length === 0) {
+                alert('ไม่มีข้อมูลที่จะดาวน์โหลด');
+                return;
+            }
+
+            const header = ['Order', 'Date', 'Symbol', 'Type', 'Point', 'Lot Size', 'Profit($)', 'Win/Loss'];
+            const rows = trades.map((trade, index) => [
+                index + 1,
+                trade.date,
+                trade.symbol,
+                trade.type,
+                trade.point,
+                trade.lotSize,
+                trade.profit.toFixed(2),
+                trade.winLoss,
+            ]);
+
+            let csvContent = "data:text/csv;charset=utf-8," 
+                + header.join(",") + "\n"
+                + rows.map(row => row.join(",")).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "trade_log.csv");
+            document.body.appendChild(link); // Required for Firefox
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
